@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>অ্যাডমিন প্যানেল</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#2b2420;--mut:#7a6f66;--pri:#b4491f;--pri2:#8f3714;--ok:#2f7d4f;--line:#e8e0d5}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1916;--card:#282320;--ink:#f1ebe4;--mut:#a89d92;--pri:#e0743f;--pri2:#c55f2d;--ok:#5cb383;--line:#3a332e}}
+*{box-sizing:border-box}body{margin:0;font-family:'Noto Sans Bengali',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
+header h1{font-size:19px;margin:0 0 6px;color:var(--pri)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+.nb{border:1px solid var(--line);background:none;color:var(--ink);padding:6px 12px;border-radius:20px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.nb.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+main{max-width:760px;margin:0 auto;padding:14px}
+.note{font-size:12.5px;background:rgba(180,73,31,.1);border-radius:8px;padding:8px 10px;margin-bottom:12px;color:var(--mut)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bk{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.cv{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:#fff;font-weight:700;font-size:16px;background-size:cover;background-position:center}
+.bi{padding:10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.bi b{font-size:14px}.bi small{color:var(--mut)}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:var(--line);width:fit-content}
+.tag.e{background:var(--ok);color:#fff}
+.pr{font-weight:700;color:var(--pri)}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 12px;font:inherit;font-weight:600;cursor:pointer;width:100%;display:block;text-align:center;text-decoration:none}
+.btn:active{background:var(--pri2)}.btn.g{background:none;color:var(--pri);border:1px solid var(--pri)}
+.btn.s{width:auto;display:inline-block;padding:5px 10px;font-size:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink);margin:4px 0 10px}
+label{font-size:13px;color:var(--mut)}
+.tot{font-size:17px;font-weight:700;text-align:right;margin:10px 0}
+.empty{text-align:center;color:var(--mut);padding:30px 0}
+.ok{color:var(--ok);font-weight:600}.err{color:#c0392b;font-size:13px}
+.oid{font-family:monospace;font-size:15px;background:var(--bg);padding:6px 8px;border-radius:6px;word-break:break-all;user-select:all}
+.gap{height:8px}
+</style>
+<header><h1>⚙ অ্যাডমিন – <span id="sn"></span></h1>
+<nav style="display:none"><button class="nb" data-v="shop">দোকান</button><button class="nb" data-v="cart">কার্ট <span id="cc"></span></button><button class="nb" data-v="track">আমার অর্ডার</button><button class="nb" data-v="admin">অ্যাডমিন</button></nav></header>
+<main id="app"></main>
+<script>
+/* ============ সেটিংস: শুধু এই অংশ বদলান ============ */
+var FB={apiKey:"AIzaSyBUGwwYTMlk2AIITJPK6Q2kx_TSgxjL60k",authDomain:"crack-exam-store-57dc3.firebaseapp.com",projectId:"crack-exam-store-57dc3",appId:"1:480266161561:web:1ff36dbe6ffbd42a079708"};   // Firebase থেকে কপি করে বসান (খালি থাকলে ডেমো মোড)
+var CFG={store:"CRACK EXAM",phone:"9064880124",upi:"tdstudy@slc",shipping:60,codCharge:30,codAdvance:100,demoPass:"1234"}; // দাম/চার্জ অ্যাডমিন প্যানেলের "সেটিংস" থেকেও বদলানো যায়
+/* ================================================== */
+var live=!!FB.projectId,fs,au;
+var mem={};
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return mem[k]!==undefined?mem[k]:d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){mem[k]=v}}
+var SAMPLE=[
+{id:"s1",t:"নমুনা বই ১ – সাধারণ জ্ঞান",a:"লেখক ক",type:"paper",p:250,c:"#b4491f"},
+{id:"s2",t:"নমুনা বই ২ – অঙ্ক সমাধান",a:"লেখক খ",type:"ebook",p:99,c:"#2f6f8f"},
+{id:"s3",t:"নমুনা বই ৩ – ইতিহাস",a:"লেখক গ",type:"paper",p:180,c:"#6b4c9a"},
+{id:"s4",t:"নমুনা বই ৪ – মক টেস্ট PDF",a:"লেখক ঘ",type:"ebook",p:49,c:"#2f7d4f"}];
+/* ---------- ডেটা লেয়ার ---------- */
+var API={
+ books:function(){return live?fs.collection("books").get().then(function(s){return s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (b.ts||0)-(a.ts||0)})}):Promise.resolve(ld("books",SAMPLE))},
+ addBook:function(b,link){b.ts=Date.now();if(live)return fs.collection("books").add(b).then(function(r){return link?fs.collection("secrets").doc(r.id).set({link:link}):0});
+  b.id="b"+b.ts;var l=ld("books",SAMPLE);l.unshift(b);sv("books",l);if(link){var s=ld("secrets",{});s[b.id]=link;sv("secrets",s)}return Promise.resolve()},
+ delBook:function(id){if(live)return Promise.all([fs.collection("books").doc(id).delete(),fs.collection("secrets").doc(id).delete()]);
+  sv("books",ld("books",SAMPLE).filter(function(b){return b.id!=id}));return Promise.resolve()},
+ order:function(o){o.t=Date.now();if(live)return fs.collection("orders").add(o).then(function(r){return r.id});
+  var l=ld("orders",[]);o.id="D"+(1001+l.length);l.push(o);sv("orders",l);return Promise.resolve(o.id)},
+ getOrder:function(id){if(live)return fs.collection("orders").doc(id).get().then(function(d){return d.exists?Object.assign({id:d.id},d.data()):null});
+  return Promise.resolve(ld("orders",[]).find(function(o){return o.id==id})||null)},
+ utr:function(id,u){if(live)return fs.collection("orders").doc(id).update({utr:u});
+  var l=ld("orders",[]);l.forEach(function(o){if(o.id==id)o.utr=u});sv("orders",l);return Promise.resolve()},
+ orders:function(){return live?fs.collection("orders").get().then(function(s){return s.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return b.t-a.t})}):Promise.resolve(ld("orders",[]).slice().reverse())},
+ paid:function(o){var eb=o.items.filter(function(i){return i.type=="ebook"});
+  var getL=function(i){return live?fs.collection("secrets").doc(i.id).get().then(function(d){return d.exists?d.data().link:""}):Promise.resolve(ld("secrets",{})[i.id]||"")};
+  return Promise.all(eb.map(getL)).then(function(ls){var links=eb.map(function(i,k){return{t:i.t,url:ls[k]}}).filter(function(x){return x.url});
+   if(live)return fs.collection("orders").doc(o.id).update({paid:true,links:links});
+   var l=ld("orders",[]);l.forEach(function(x){if(x.id==o.id){x.paid=true;x.links=links}});sv("orders",l)})},
+ settings:function(){return live?fs.collection("settings").doc("store").get().then(function(d){return d.exists?d.data():{}}):Promise.resolve(ld("settings",{}))},
+ saveSettings:function(v){if(live)return fs.collection("settings").doc("store").set(v,{merge:true});sv("settings",Object.assign(ld("settings",{}),v));return Promise.resolve()},
+ upd:function(id,f){if(live)return fs.collection("orders").doc(id).update(f);var l=ld("orders",[]);l.forEach(function(o){if(o.id==id)Object.assign(o,f)});sv("orders",l);return Promise.resolve()},
+ login:function(e,p){return live?au.signInWithEmailAndPassword(e,p).then(function(){return true},function(){return false}):Promise.resolve(p==CFG.demoPass)},
+ logout:function(){return live?au.signOut():Promise.resolve()}
+};
+/* ---------- স্টেট ---------- */
+var books=[],cart=ld("cart",[]),view="admin",flt="all",adm=false,aord=[],msg="",tr=null,last=null,delId=null,editId=null,S={};
+function st(k){return S[k]!=null&&S[k]!==""?S[k]:CFG[k]}
+var STL={new:"অর্ডার পেয়েছি",confirmed:"কনফার্মড",shipped:"শিপড (কুরিয়ারে)",delivered:"ডেলিভারড"};
+function money(n){return "₹"+(Math.round(n*100)/100)}
+function due(o){return o.pm=="cod"?o.total-(o.adv||0):0}
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function safeUrl(u){return /^https?:\/\//i.test(u)?u:"#"}
+function tg(b){return b.type=="ebook"?'<span class="tag e">ই-বুক</span>':'<span class="tag">পেপারব্যাক</span>'}
+function card(b){var st=b.img&&/^https?:\/\//i.test(b.img)?'background-image:url('+encodeURI(b.img)+');color:transparent':'background-color:'+esc(b.c||"#b4491f");
+ return '<div class="bk"><div class="cv" style="'+st+'">'+esc(b.t)+'</div><div class="bi">'+tg(b)+'<b>'+esc(b.t)+'</b><small>'+esc(b.a)+'</small><span class="pr">₹'+b.p+'</span><button class="btn" data-add="'+esc(b.id)+'">কার্টে যোগ করুন</button></div></div>'}
+function find(id){return books.find(function(x){return x.id==id})}
+function cartItems(){return cart.map(find).filter(Boolean)}
+function addrStr(a){return a?"Vill/Address: "+a.vill+", P.O: "+a.po+", Pin: "+a.pin+(a.lm?", Land mark: "+a.lm:""):""}
+function orderBox(o){var cod=o.pm=="cod",adv=o.adv||0,payAmt=cod?adv:o.total;
+ var h='<div class="panel"><b>অর্ডার ID</b><div class="oid">'+esc(o.id)+'</div><div class="gap"></div>'+
+ o.items.map(function(i){return '<div class="row"><span>'+esc(i.t)+'</span><span>'+money(i.p)+'</span></div>'}).join("")+
+ (o.ship?'<div class="row"><span>ডেলিভারি চার্জ</span><span>'+money(o.ship)+'</span></div>':'')+
+ (o.cod?'<div class="row"><span>COD চার্জ</span><span>'+money(o.cod)+'</span></div>':'')+
+ '<div class="tot">মোট '+money(o.total)+'</div>';
+ if(cod)h+=o.paid?'<p class="ok">✔ অগ্রিম '+money(adv)+' পেয়েছি। ডেলিভারির সময় দিন '+money(due(o))+'</p>':'<p>⏳ অগ্রিম '+money(adv)+' যাচাই বাকি (বাকি '+money(due(o))+' ডেলিভারিতে)</p>';
+ else h+=o.paid?'<p class="ok">✔ পেমেন্ট কনফার্মড</p>':'<p>⏳ পেমেন্ট যাচাই বাকি</p>';
+ var stt=o.status||"new";
+ h+='<p><b>স্ট্যাটাস:</b> '+esc(STL[stt]||stt)+'</p>';
+ if(o.trk)h+='<div class="note"><b>কুরিয়ার:</b> '+esc(o.courier||"")+'<br><b>ট্র্যাকিং ID:</b> <span class="oid">'+esc(o.trk)+'</span></div>'+(o.trkUrl&&/^https?:\/\//i.test(o.trkUrl)?'<a class="btn" target="_blank" rel="noopener" href="'+esc(o.trkUrl)+'">📦 পার্সেল ট্র্যাক করুন</a><div class="gap"></div>':'');
+ if(o.paid&&o.links&&o.links.length)h+='<b>আপনার ই-বুক:</b>'+o.links.map(function(l){return '<a class="btn" style="margin-top:8px" target="_blank" rel="noopener" href="'+esc(safeUrl(l.url))+'">⬇ '+esc(l.t)+'</a>'}).join("");
+ else if(o.paid&&o.items.some(function(i){return i.type=="ebook"}))h+='<p class="err">ই-বুকের লিংক এখনও যোগ হয়নি, আমাদের জানান।</p>';
+ if(!o.paid){h+='<hr><p>'+(cod?'COD-তে আগে অগ্রিম ':'')+money(payAmt)+' পাঠান UPI: <b>'+esc(st("upi"))+'</b><br><small>নোটে অর্ডার ID লিখুন</small></p><a class="btn g" href="upi://pay?pa='+encodeURIComponent(st("upi"))+'&pn='+encodeURIComponent(CFG.store)+'&am='+payAmt+'&cu=INR&tn='+encodeURIComponent(o.id)+'">UPI অ্যাপে পেমেন্ট করুন</a><div class="gap"></div>'+
+  '<label>পেমেন্টের পর UTR / Transaction ID দিন</label><input id="ut" value="'+esc(o.utr||"")+'"><button class="btn" data-utr="'+esc(o.id)+'">UTR জমা দিন</button><div class="gap"></div>'}
+ return h+'<button class="btn g" data-bill="'+esc(o.id)+'">📄 বিল ডাউনলোড (PDF)</button></div>'}
+function sumHtml(sub,ship,pm){var c=pm=="cod"?+st("codCharge")||0:0,t=sub+ship+c,adv=pm=="cod"?Math.min(+st("codAdvance")||0,t):0;
+ return 'বই '+money(sub)+(ship?' + ডেলিভারি '+money(ship):'')+(c?' + COD চার্জ '+money(c):'')+' = '+money(t)+(pm=="cod"?'<div style="font-size:13px;font-weight:400;color:var(--mut)">অর্ডারের সময় অগ্রিম '+money(adv)+' UPI-তে দিতে হবে, বাকি '+money(t-adv)+' ডেলিভারিতে</div>':'')}
+var libP={};
+function loadScript(u){return libP[u]||(libP[u]=new Promise(function(ok,no){var x=document.createElement("script");x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)}))}
+function bill(o){
+ var d=document.createElement("div");d.style.cssText="position:fixed;left:-9999px;top:0;width:595px;padding:28px;background:#fff;color:#222;font-family:'Noto Sans Bengali',sans-serif;font-size:13px;line-height:1.6";
+ var a=o.addr;
+ d.innerHTML='<div style="display:flex;justify-content:space-between;border-bottom:2px solid #b4491f;padding-bottom:8px"><div><div style="font-size:22px;font-weight:700;color:#b4491f">'+esc(CFG.store)+'</div>'+(CFG.phone?'<div>ফোন: '+esc(CFG.phone)+'</div>':'')+'</div><div style="text-align:right"><b>বিল / ইনভয়েস</b><br>অর্ডার: '+esc(o.id)+'<br>তারিখ: '+new Date(o.t||Date.now()).toLocaleDateString("en-IN")+'</div></div>'+
+ '<div style="margin:12px 0"><b>গ্রাহক:</b> '+esc(o.nm)+' · '+esc(o.ph)+(a?'<br>'+esc(addrStr(a)):'')+'</div>'+
+ '<table style="width:100%;border-collapse:collapse"><tr style="background:#f3ece4"><th style="text-align:left;padding:6px">বই</th><th style="text-align:left;padding:6px">ধরন</th><th style="text-align:right;padding:6px">দাম</th></tr>'+
+ o.items.map(function(i){return '<tr><td style="padding:6px;border-bottom:1px solid #eee">'+esc(i.t)+'</td><td style="padding:6px;border-bottom:1px solid #eee">'+(i.type=="ebook"?"ই-বুক":"পেপারব্যাক")+'</td><td style="padding:6px;border-bottom:1px solid #eee;text-align:right">'+money(i.p)+'</td></tr>'}).join("")+
+ (o.ship?'<tr><td colspan="2" style="padding:6px;text-align:right">ডেলিভারি চার্জ</td><td style="padding:6px;text-align:right">'+money(o.ship)+'</td></tr>':'')+
+ (o.cod?'<tr><td colspan="2" style="padding:6px;text-align:right">COD চার্জ</td><td style="padding:6px;text-align:right">'+money(o.cod)+'</td></tr>':'')+
+ '<tr><td colspan="2" style="padding:6px;text-align:right"><b>মোট</b></td><td style="padding:6px;text-align:right"><b>'+money(o.total)+'</b></td></tr></table>'+
+ '<div style="margin-top:12px">পেমেন্ট: '+(o.pm=="cod"?'ক্যাশ অন ডেলিভারি (অগ্রিম '+money(o.adv||0)+(o.paid?' প্রাপ্ত':' বাকি')+', ডেলিভারিতে দেয় '+money(due(o))+')':'UPI – '+(o.paid?'পেইড':'যাচাই বাকি'))+'</div>'+
+ (o.trk?'<div>কুরিয়ার: '+esc(o.courier||"")+' · ট্র্যাকিং ID: '+esc(o.trk)+'</div>':'')+
+ '<div style="margin-top:18px;text-align:center;color:#888">ধন্যবাদ! – '+esc(CFG.store)+'</div>';
+ document.body.appendChild(d);
+ return Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),document.fonts?document.fonts.ready:0])
+ .then(function(){return html2canvas(d,{scale:2,backgroundColor:"#fff"})})
+ .then(function(c){var P=new window.jspdf.jsPDF({unit:"pt",format:"a4"}),w=595,h=c.height*w/c.width;P.addImage(c.toDataURL("image/jpeg",.95),"JPEG",0,0,w,Math.min(h,842));P.save("Bill-"+o.id+".pdf")})
+ .then(function(){d.remove()},function(e){d.remove();throw e})}
+/* ---------- রেন্ডার ---------- */
+function R(){
+ $("#sn").textContent=CFG.store;$("#cc").textContent=cart.length?"("+cart.length+")":"";
+ document.querySelectorAll(".nb[data-v]").forEach(function(n){n.classList.toggle("on",n.dataset.v==view)});
+ var h="";
+ if(view=="shop"){
+  h=(live?'':'<div class="note">ডেমো মোড – নমুনা বই ও ব্রাউজারে সেভ করা ডেটা। Firebase যুক্ত করলে আসল দোকান চালু হবে।</div>')+'<div class="tabs">'+
+  [["all","সব"],["paper","পেপারব্যাক"],["ebook","ই-বুক"]].map(function(x){return '<button class="nb '+(flt==x[0]?"on":"")+'" data-f="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'+
+  (books.length?'<div class="grid">'+books.filter(function(b){return flt=="all"||b.type==flt}).map(card).join("")+'</div>':'<div class="empty">কোনো বই নেই</div>');
+ }else if(view=="cart"){
+  if(last){h='<div class="panel"><h3 class="ok">✔ অর্ডার হয়েছে!</h3><p>নিচের অর্ডার ID সেভ রাখুন। ই-বুক ও স্ট্যাটাস এই ID দিয়ে দেখা যাবে।</p></div>'+orderBox(last)}
+  else if(!cart.length)h='<div class="empty">কার্ট খালি</div>';
+  else{
+   var it=cartItems(),sub=it.reduce(function(s,b){return s+b.p},0),hasP=it.some(function(b){return b.type=="paper"}),ship=hasP?+st("shipping")||0:0,onlyP=it.every(function(b){return b.type=="paper"});
+   h='<div class="panel">'+it.map(function(b,i){return '<div class="row"><span>'+esc(b.t)+'<br><small>'+(b.type=="ebook"?"ই-বুক":"পেপারব্যাক")+' · ₹'+b.p+'</small></span><button class="btn g s" data-rm="'+i+'">সরান</button></div>'}).join("")+'</div>'+
+   '<div class="panel"><label>Name (নাম)</label><input id="nm"><label>Ph no (মোবাইল নম্বর)</label><input id="ph" inputmode="tel" maxlength="10">'+
+   (hasP?'<label>Vill/Address (গ্রাম/ঠিকানা)</label><textarea id="vl" rows="2"></textarea><label>P.O (পোস্ট অফিস)</label><input id="po2"><label>Pin (পিন কোড)</label><input id="pn" inputmode="numeric" maxlength="6"><label>Land mark (ঐচ্ছিক)</label><input id="lm">':'<p class="note">ই-বুক পেমেন্ট কনফার্ম হলে অর্ডার ID দিয়ে ডাউনলোড করতে পারবেন।</p>')+
+   '<label>পেমেন্ট পদ্ধতি</label><select id="pm"><option value="upi">UPI / কার্ড (অনলাইন)</option>'+(onlyP?'<option value="cod">ক্যাশ অন ডেলিভারি (+ COD চার্জ, অগ্রিম '+money(+st("codAdvance")||0)+')</option>':'')+'</select>'+
+   '<div class="tot" id="sm" data-sub="'+sub+'" data-ship="'+ship+'">'+sumHtml(sub,ship,"upi")+'</div><div class="err" id="er">'+esc(msg)+'</div><button class="btn" id="po">অর্ডার করুন</button></div>';
+  }
+ }else if(view=="track"){
+  var my=ld("myorders",[]);
+  h='<div class="panel"><label>অর্ডার ID</label><input id="oi" placeholder="অর্ডার ID পেস্ট করুন"><button class="btn" id="fo">দেখুন</button><div class="err" id="er">'+esc(msg)+'</div></div>'+
+  (my.length?'<div class="panel"><b>এই ফোনের অর্ডার</b>'+my.slice().reverse().map(function(x){return '<div class="row"><span><small>'+esc(x.id)+'</small></span><button class="btn s" data-fo="'+esc(x.id)+'">দেখুন</button></div>'}).join("")+'</div>':'')+(tr?orderBox(tr):'');
+ }else if(view=="admin"){
+  if(!adm)h='<div class="panel">'+(live?'<label>অ্যাডমিন ইমেইল</label><input id="ae" type="email">':'')+'<label>পাসওয়ার্ড'+(live?'':' (ডেমো: 1234)')+'</label><input id="pw" type="password"><div class="err" id="er">'+esc(msg)+'</div><button class="btn" id="lg">লগইন</button></div>';
+  else{
+   var pend=aord.filter(function(o){return !o.paid}).length;
+   h='<div class="panel"><b>সেটিংস</b><br><label>ডেলিভারি চার্জ (₹)</label><input id="s1" inputmode="numeric" value="'+esc(st("shipping"))+'"><label>COD অতিরিক্ত চার্জ (₹)</label><input id="s2" inputmode="numeric" value="'+esc(st("codCharge"))+'"><label>COD-তে অগ্রিম (₹)</label><input id="s3" inputmode="numeric" value="'+esc(st("codAdvance"))+'"><label>UPI ID</label><input id="s4" value="'+esc(st("upi"))+'"><button class="btn" id="ss">সেটিংস সেভ করুন</button></div>'+
+   '<div class="panel"><b>নতুন বই যোগ করুন</b><br><label>নাম</label><input id="bt"><label>লেখক</label><input id="ba"><label>ধরন</label><select id="bty"><option value="paper">পেপারব্যাক</option><option value="ebook">ই-বুক</option></select><label>দাম (₹)</label><input id="bp" inputmode="numeric"><label>কভার ছবির লিংক (ঐচ্ছিক)</label><input id="bi" placeholder="https://..."><label>ই-বুক ডাউনলোড লিংক (শুধু ই-বুকের জন্য – Google Drive "Anyone with link")</label><input id="bl" placeholder="https://drive.google.com/..."><div class="err" id="er">'+esc(msg)+'</div><button class="btn" id="ab">যোগ করুন</button></div>'+
+   '<div class="panel"><b>বই ('+books.length+')</b>'+books.map(function(b){return '<div class="row"><span>'+esc(b.t)+' · ₹'+b.p+'</span><button class="btn g s" data-del="'+esc(b.id)+'">'+(delId==b.id?"নিশ্চিত?":"মুছুন")+'</button></div>'}).join("")+'</div>'+
+   '<div class="panel"><b>অর্ডার ('+aord.length+', বাকি '+pend+')</b> <button class="btn g s" id="csv">CSV</button> <button class="btn g s" id="lo">লগআউট</button>'+(aord.length?aord.map(function(o){var a=o.addr,stt=o.status||"new",ed=editId==o.id;return '<div class="row" style="align-items:flex-start;flex-wrap:wrap"><span style="flex:1;min-width:0">#'+esc(o.id)+' · <b>'+esc(STL[stt]||stt)+'</b><br><b>'+esc(o.nm)+'</b> · <a href="tel:'+esc(o.ph)+'">'+esc(o.ph)+'</a><br><small>'+o.items.map(function(i){return esc(i.t)}).join(", ")+(a?'<br>'+esc(addrStr(a)):'')+'<br>'+money(o.total)+' · '+(o.pm=="cod"?"COD (অগ্রিম "+money(o.adv||0)+", ডেলিভারিতে "+money(due(o))+")":"UPI")+(o.utr?' · UTR: '+esc(o.utr):'')+(o.trk?'<br>ট্র্যাকিং: '+esc(o.courier||"")+' '+esc(o.trk):'')+'</small></span>'+
+ '<span style="display:flex;flex-direction:column;gap:4px">'+(o.paid?'<span class="ok">✔ '+(o.pm=="cod"?"অগ্রিম":"পেইড")+'</span>':'<button class="btn s" data-paid="'+esc(o.id)+'">'+(o.pm=="cod"?"অগ্রিম পেয়েছি":"পেইড")+'</button>')+'<button class="btn g s" data-ed="'+esc(o.id)+'">'+(ed?"বন্ধ":"আপডেট")+'</button></span>'+
+ (ed?'<div style="width:100%;margin-top:8px"><label>স্ট্যাটাস</label><select id="es">'+Object.keys(STL).map(function(k){return '<option value="'+k+'"'+(k==stt?' selected':'')+'>'+STL[k]+'</option>'}).join("")+'</select><label>কুরিয়ারের নাম</label><input id="ec" value="'+esc(o.courier||"")+'" placeholder="যেমন iCarry"><label>ট্র্যাকিং ID</label><input id="et" value="'+esc(o.trk||"")+'"><label>ট্র্যাকিং লিংক (ঐচ্ছিক)</label><input id="eu" value="'+esc(o.trkUrl||"")+'" placeholder="https://..."><button class="btn" data-so="'+esc(o.id)+'">সেভ করুন</button></div>':'')+'</div>'}).join(""):'<div class="empty">কোনো অর্ডার নেই</div>')+'</</div>';
+  }
+ }
+ $("#app").innerHTML=h;
+}
+function loadAdmin(){return API.orders().then(function(o){aord=o;R()},function(){aord=[];R()})}
+function csv(){var q=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
+ var rows=[["Order","Name","Phone","Vill/Address","P.O","Pin","Landmark","Items","Total","Payment","Advance paid","COD to collect","Status","Courier","Tracking"]];
+ aord.forEach(function(o){var a=o.addr||{};rows.push([o.id,o.nm,o.ph,a.vill,a.po,a.pin,a.lm,o.items.map(function(i){return i.t}).join(" | "),o.total,o.pm,o.pm=="cod"?(o.paid?"Y":"N"):"",due(o),o.status||"new",o.courier,o.trk])});
+ var b=new Blob(["﻿"+rows.map(function(r){return r.map(q).join(",")}).join("\n")],{type:"text/csv"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(b);a.download="orders.csv";a.click()}
+function track(id){id=(id||"").trim();if(!id)return;msg="";API.getOrder(id).then(function(o){tr=o;if(!o)msg="অর্ডার পাওয়া যায়নি";R()},function(){msg="দেখা যাচ্ছে না, আবার চেষ্টা করুন";R()})}
+document.addEventListener("click",function(e){
+ var t=e.target.closest("button");if(!t)return;var d=t.dataset;
+ if(d.v){view=d.v;msg="";R();if(d.v=="admin"&&adm)loadAdmin();return}
+ if(d.f){flt=d.f;R();return}
+ if(d.add){if(cart.indexOf(d.add)<0)cart.push(d.add);sv("cart",cart);last=null;t.textContent="✔ যোগ হয়েছে";$("#cc").textContent="("+cart.length+")";return}
+ if(d.rm){cart.splice(+d.rm,1);sv("cart",cart);R();return}
+ if(d.fo){track(d.fo);return}
+ if(t.id=="fo"){track($("#oi").value);return}
+ if(d.utr){var u=$("#ut").value.trim();if(u.length<6){t.textContent="সঠিক UTR দিন";return}API.utr(d.utr,u).then(function(){t.textContent="✔ জমা হয়েছে"},function(){t.textContent="আবার চেষ্টা করুন"});return}
+ if(d.del){if(delId==d.del){API.delBook(d.del).then(function(){delId=null;return API.books()}).then(function(b){books=b;R()})}else{delId=d.del;R()}return}
+ if(d.paid){t.textContent="...";var o=aord.find(function(x){return x.id==d.paid});API.paid(o).then(loadAdmin,function(){t.textContent="ব্যর্থ"});return}
+ if(d.bill){var bo=(tr&&tr.id==d.bill)?tr:(last&&last.id==d.bill?last:aord.find(function(x){return x.id==d.bill}));t.textContent="PDF তৈরি হচ্ছে...";bill(bo).then(function(){t.textContent="📄 বিল ডাউনলোড (PDF)"},function(){t.textContent="PDF হয়নি, আবার চেষ্টা করুন"});return}
+ if(d.ed){editId=editId==d.ed?null:d.ed;R();return}
+ if(d.so){API.upd(d.so,{status:$("#es").value,courier:$("#ec").value.trim(),trk:$("#et").value.trim(),trkUrl:$("#eu").value.trim()}).then(function(){editId=null;return loadAdmin()},function(){t.textContent="সেভ হয়নি"});return}
+ if(t.id=="ss"){var v={shipping:+$("#s1").value||0,codCharge:+$("#s2").value||0,codAdvance:+$("#s3").value||0,upi:$("#s4").value.trim()};API.saveSettings(v).then(function(){Object.assign(S,v);t.textContent="✔ সেভ হয়েছে"},function(){t.textContent="সেভ হয়নি"});return}
+ if(t.id=="csv"){csv();return}
+ if(t.id=="lo"){API.logout().then(function(){adm=false;R()});return}
+ if(t.id=="lg"){var em=$("#ae")?$("#ae").value.trim():"";t.textContent="...";API.login(em,$("#pw").value).then(function(ok){if(ok){adm=true;msg="";loadAdmin()}else{msg="লগইন হয়নি";R()}});return}
+ if(t.id=="ab"){var n=$("#bt").value.trim(),p=+$("#bp").value,ty=$("#bty").value,lk=$("#bl").value.trim(),im=$("#bi").value.trim();
+  if(!n||!(p>0)){msg="নাম ও দাম দিন";R();return}
+  if(ty=="ebook"&&!/^https?:\/\//i.test(lk)){msg="ই-বুকের ডাউনলোড লিংক দিন";R();return}
+  var cs=["#b4491f","#2f6f8f","#6b4c9a","#2f7d4f","#a0522d"],b={t:n,a:$("#ba").value.trim(),type:ty,p:p,c:cs[books.length%5],img:im};
+  t.textContent="...";API.addBook(b,ty=="ebook"?lk:"").then(function(){return API.books()}).then(function(l){books=l;msg="";R()},function(){msg="যোগ করা যায়নি (লগইন/রুলস দেখুন)";R()});return}
+ if(t.id=="po"){
+  var nm=$("#nm").value.trim(),ph=$("#ph").value.trim(),vl=$("#vl"),addr=null;
+  if(vl){addr={vill:vl.value.trim(),po:$("#po2").value.trim(),pin:$("#pn").value.trim(),lm:$("#lm").value.trim()}}
+  if(!nm||!/^\d{10}$/.test(ph)||(addr&&(addr.vill.length<3||!addr.po||!/^\d{6}$/.test(addr.pin)))){msg="নাম, ১০ ডিজিট মোবাইল"+(addr?", ঠিকানা, P.O ও ৬ ডিজিট পিন":"")+" দিন";R();return}
+  var it=cartItems(),sub=it.reduce(function(s,b){return s+b.p},0),ship=addr?+st("shipping")||0:0,pm=$("#pm").value,cc=pm=="cod"?+st("codCharge")||0:0,tot=sub+ship+cc;
+  var o={nm:nm,ph:ph,addr:addr||null,items:it.map(function(b){return{id:b.id,t:b.t,type:b.type,p:b.p}}),ship:ship,cod:cc,total:tot,adv:pm=="cod"?Math.min(+st("codAdvance")||0,tot):0,pm:pm,paid:false,status:"new",utr:"",links:[]};
+  t.textContent="...";
+  API.order(o).then(function(id){o.id=id;var my=ld("myorders",[]);my.push({id:id});sv("myorders",my);cart=[];sv("cart",cart);last=o;msg="";R()},function(){msg="অর্ডার হয়নি, আবার চেষ্টা করুন";R()});
+ }
+});
+function boot(){
+ if(live){firebase.initializeApp(FB);fs=firebase.firestore();au=firebase.auth();
+  au.onAuthStateChanged(function(u){if(u&&view=="admin"){adm=true;loadAdmin()}})}
+ API.settings().then(function(v){S=v||{}},function(){}).then(function(){return API.books()}).then(function(b){books=b;R()},function(){R()});
+ R();
+}
+function loadJs(list,done){if(!list.length)return done();var x=document.createElement("script");x.src="https://www.gstatic.com/firebasejs/10.12.2/"+list[0];x.onload=function(){loadJs(list.slice(1),done)};x.onerror=function(){live=false;done()};document.head.appendChild(x)}
+document.addEventListener("change",function(e){if(e.target.id=="pm"){var m=$("#sm");m.innerHTML=sumHtml(+m.dataset.sub,+m.dataset.ship,e.target.value)}});
+if(live)loadJs(["firebase-app-compat.js","firebase-firestore-compat.js","firebase-auth-compat.js"],boot);else boot();
+</script>
+</body>
+</html>
